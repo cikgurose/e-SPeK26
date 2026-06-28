@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e-SPeK26 | Sistem Rekod Transit & Pelaporan Prasekolah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* --- ANIMASI WOW & GLASSMORPHISM --- */
+        @keyframes gradient-x {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .animate-gradient-x {
+            background-size: 200% 200%;
+            animation: gradient-x 10s ease infinite;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08);
+        }
+        
+        /* Star Rating Hover Effects */
+        .star-icon { cursor: pointer; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s; }
+        .star-icon:hover { transform: scale(1.25); }
+
+        @media print {
+            body { background: white !important; color: black !important; }
+            .no-print { display: none !important; }
+            .print-page {
+                width: 100% !important; max-width: 100% !important;
+                box-shadow: none !important; margin: 0 !important;
+                padding: 1.5cm !important; page-break-after: always;
+            }
+            #rep-comment-box { 
+                page-break-inside: avoid; border: 1px solid #10b981 !important; 
+                background: #ecfdf5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; 
+            }
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .chart-container { position: relative; width: 100%; max-width: 320px; margin-left: auto; margin-right: auto; height: 240px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+
+    <!-- HEADER (Animated Gradient) -->
+    <header class="bg-gradient-to-r from-blue-700 via-indigo-600 to-blue-800 animate-gradient-x text-white shadow-lg p-4 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="group bg-white/20 backdrop-blur-md p-2.5 rounded-xl text-white shadow-inner border border-white/30 transform hover:-translate-y-1 transition-all cursor-pointer">
+                    <i data-lucide="rocket" class="w-8 h-8 group-hover:animate-bounce"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold tracking-wide drop-shadow-md">e-SPeK26 - Sistem Pentaksiran Prasekolah</h1>
+                    <p class="text-xs text-blue-100 font-medium tracking-wide">Berdasarkan Kurikulum Prasekolah 2026</p>
+                </div>
+            </div>
+            
+            <div class="text-center md:text-right bg-black/20 backdrop-blur-sm px-5 py-2.5 rounded-xl border border-white/10 shadow-inner">
+                <p class="text-[10px] font-bold text-blue-200 uppercase tracking-widest mb-0.5">Stesen Operasi Semasa</p>
+                <p class="text-sm font-bold truncate max-w-[200px]" id="header-school-name">Prasekolah Tunas Madani 1</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <div class="bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm sticky top-[88px] md:top-[92px] z-20 no-print">
+        <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-2 custom-scrollbar">
+            <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn active py-4 px-5 font-bold text-sm flex items-center gap-2 border-b-2 border-blue-600 text-blue-700 whitespace-nowrap transition-all">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard Analisis
+            </button>
+            <button onclick="switchTab('murid')" id="tab-btn-murid" class="tab-btn py-4 px-5 font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-blue-600 hover:border-blue-300 whitespace-nowrap transition-all">
+                <i data-lucide="users" class="w-4 h-4"></i> Maklumat Murid (<span id="count-murid">0</span>)
+            </button>
+            <button onclick="switchTab('transit')" id="tab-btn-transit" class="tab-btn py-4 px-5 font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-blue-600 hover:border-blue-300 whitespace-nowrap transition-all">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Rekod Transit
+            </button>
+            <button onclick="switchTab('laporan')" id="tab-btn-laporan" class="tab-btn py-4 px-5 font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-blue-600 hover:border-blue-300 whitespace-nowrap transition-all">
+                <i data-lucide="file-text" class="w-4 h-4"></i> Slip Pelaporan Individu
+            </button>
+            <button onclick="switchTab('setting')" id="tab-btn-setting" class="tab-btn py-4 px-5 font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-blue-600 hover:border-blue-300 whitespace-nowrap transition-all">
+                <i data-lucide="settings" class="w-4 h-4"></i> Konfigurasi
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 relative">
+        
+        <!-- Decorative Background Orbs -->
+        <div class="absolute top-0 left-0 w-64 h-64 bg-blue-400/10 rounded-full mix-blend-multiply filter blur-3xl opacity-70 pointer-events-none z-0"></div>
+        <div class="absolute top-40 right-0 w-64 h-64 bg-indigo-400/10 rounded-full mix-blend-multiply filter blur-3xl opacity-70 pointer-events-none z-0"></div>
+
+        <div class="relative z-10">
+            <!-- ==================== TAB 0: DASHBOARD ANALISIS ==================== -->
+            <section id="tab-content-dashboard" class="tab-pane block space-y-6 no-print">
+                
+                <!-- WOW Hero Banner -->
+                <div class="bg-gradient-to-br from-indigo-800 via-blue-700 to-indigo-900 rounded-3xl p-8 md:p-10 shadow-xl text-white relative overflow-hidden group">
+                    <div class="absolute -right-20 -top-20 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl group-hover:opacity-20 transition-opacity duration-700"></div>
+                    <div class="absolute right-10 bottom-10 text-white opacity-10 transform -rotate-12 pointer-events-none"><i data-lucide="rocket" class="w-40 h-40"></i></div>
+                    
+                    <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                        <div class="max-w-2xl">
+                            <h2 class="text-3xl font-extrabold mb-3 leading-tight drop-shadow-md">Selamat Datang ke e-SPeK26!</h2>
+                            <p class="text-indigo-100 text-base leading-relaxed font-medium">
+                                Sistem digital interaktif luar talian untuk merekod data transit dan memantau perkembangan murid secara holistik. Data anda dijamin selamat dan disimpan secara tempatan di dalam pelayar web ini.
+                            </p>
+                        </div>
+                        <button onclick="exportToExcel()" class="shrink-0 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/30 text-white font-bold py-3 px-6 rounded-2xl shadow-lg transition-all transform hover:-translate-y-1 flex items-center gap-3">
+                            <i data-lucide="download-cloud" class="w-5 h-5"></i> Sandaran Data Excel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Ringkas dengan Hover Effects -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-2">
+                    <div class="glass-card p-6 rounded-2xl flex items-center gap-5 transform hover:-translate-y-1.5 transition-all duration-300 border-b-4 border-b-blue-500">
+                        <div class="p-3.5 bg-blue-100 text-blue-600 rounded-xl shadow-inner"><i data-lucide="users" class="w-7 h-7"></i></div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Jumlah Murid</p>
+                            <h3 class="text-3xl font-black text-slate-800 mt-0.5" id="dash-total-students">0</h3>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl flex items-center gap-5 transform hover:-translate-y-1.5 transition-all duration-300 border-b-4 border-b-emerald-500">
+                        <div class="p-3.5 bg-emerald-100 text-emerald-600 rounded-xl shadow-inner"><i data-lucide="award" class="w-7 h-7"></i></div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Cemerlang (TP3)</p>
+                            <h3 class="text-3xl font-black text-emerald-600 mt-0.5" id="dash-excel-count">0</h3>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl flex items-center gap-5 transform hover:-translate-y-1.5 transition-all duration-300 border-b-4 border-b-amber-500">
+                        <div class="p-3.5 bg-amber-100 text-amber-600 rounded-xl shadow-inner"><i data-lucide="trending-up" class="w-7 h-7"></i></div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tahap Baik (TP2)</p>
+                            <h3 class="text-3xl font-black text-amber-500 mt-0.5" id="dash-good-count">0</h3>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl flex items-center gap-5 transform hover:-translate-y-1.5 transition-all duration-300 border-b-4 border-b-rose-500">
+                        <div class="p-3.5 bg-rose-100 text-rose-600 rounded-xl shadow-inner"><i data-lucide="alert-circle" class="w-7 h-7"></i></div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Bimbingan (TP1)</p>
+                            <h3 class="text-3xl font-black text-rose-600 mt-0.5" id="dash-needs-count">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analisis Mengikut Tunjang & Carta Pai -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="glass-card p-6 md:p-8 rounded-3xl lg:col-span-2 space-y-6">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="p-2 bg-indigo-100 text-indigo-600 rounded-lg"><i data-lucide="bar-chart-2" class="w-5 h-5"></i></div>
+                            <div>
+                                <h3 class="font-extrabold text-slate-900 text-lg">Purata Penguasaan Tunjang (Keseluruhan)</h3>
+                                <p class="text-xs text-slate-500 font-medium">Berdasarkan keputusan terkini (P2 jika ada, atau P1). Skala maksimum 3.00.</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4 pt-2" id="dashboard-progress-bars">
+                            <!-- Dijana secara dinamik oleh JS -->
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 md:p-8 rounded-3xl space-y-6 flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-extrabold text-slate-900 text-lg mb-6 text-center">Taburan Pencapaian Kelas</h3>
+                            <div class="chart-container">
+                                <canvas id="dashboardChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="space-y-3 pt-4 border-t border-slate-100">
+                            <div class="bg-emerald-50/80 border border-emerald-200/60 p-3.5 rounded-xl hover:bg-emerald-50 transition-colors">
+                                <h4 class="text-xs font-bold text-emerald-800 flex items-center gap-2 mb-1.5">
+                                    <i data-lucide="zap" class="w-4 h-4 text-emerald-600"></i> Bidang Terbaik Kelas
+                                </h4>
+                                <p class="text-[11px] text-emerald-700 leading-relaxed font-medium" id="best-domain-insight">-</p>
+                            </div>
+                            <div class="bg-amber-50/80 border border-amber-200/60 p-3.5 rounded-xl hover:bg-amber-50 transition-colors">
+                                <h4 class="text-xs font-bold text-amber-800 flex items-center gap-2 mb-1.5">
+                                    <i data-lucide="target" class="w-4 h-4 text-amber-600"></i> Fokus Tambahan Kelas
+                                </h4>
+                                <p class="text-[11px] text-amber-700 leading-relaxed font-medium" id="worst-domain-insight">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 1: MAKLUMAT MURID ==================== -->
+            <section id="tab-content-murid" class="tab-pane hidden space-y-6 no-print">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 glass-card p-6 rounded-2xl">
+                    <div class="flex items-center gap-4">
+                        <div class="p-3 bg-blue-100 text-blue-600 rounded-xl"><i data-lucide="users-round" class="w-6 h-6"></i></div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">Senarai Pelajar Aktif</h2>
+                            <p class="text-sm text-slate-500 font-medium mt-0.5">Uruskan profil murid prasekolah di sini.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-3 w-full md:w-auto">
+                        <div class="relative flex-1 md:flex-none group">
+                            <i data-lucide="search" class="absolute left-3 top-2.5 h-4 w-4 text-slate-400 group-focus-within:text-blue-500 transition-colors"></i>
+                            <input type="text" id="search-input" onkeyup="renderTable()" placeholder="Cari murid / No MyKid..." class="pl-9 pr-4 py-2 w-full md:w-64 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all">
+                        </div>
+                        <button onclick="openMuridModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-2 px-5 rounded-xl flex items-center gap-2 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Murid
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                              <tr class="bg-slate-100/50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-widest">
+                                <th class="p-4 text-center w-14">Bil</th>
+                                <th class="p-4">Nama Murid</th>
+                                <th class="p-4">No. MyKid</th>
+                                <th class="p-4 text-center w-24">Umur</th>
+                                <th class="p-4 text-center w-28">Jantina</th>
+                                <th class="p-4">Bapa / Penjaga</th>
+                                <th class="p-4">No. Telefon</th>
+                                <th class="p-4 text-right w-28">Tindakan</th>
+                              </tr>
+                            </thead>
+                            <tbody id="murid-table-body" class="divide-y divide-slate-100 text-sm bg-white/50">
+                                <!-- Diisi dinamik oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: REKOD TRANSIT ==================== -->
+            <section id="tab-content-transit" class="tab-pane hidden space-y-6 no-print">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 glass-card p-6 rounded-2xl">
+                    <div class="flex items-center gap-4">
+                        <div class="p-3 bg-indigo-100 text-indigo-600 rounded-xl"><i data-lucide="mouse-pointer-click" class="w-6 h-6"></i></div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">Transit Pentaksiran Dinamik</h2>
+                            <p class="text-sm text-slate-500 font-medium mt-0.5">Pilih Fasa Pentaksiran dan klik kotak angka TP untuk kemasukan pantas!</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                        <!-- FASA TOGGLE BUTTONS (NEW) -->
+                        <div class="flex bg-slate-200 p-1.5 rounded-xl shadow-inner">
+                            <button onclick="setFasa('p1')" id="btn-fasa-p1" class="py-1.5 px-4 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition-all">FASA 1 (P1)</button>
+                            <button onclick="setFasa('p2')" id="btn-fasa-p2" class="py-1.5 px-4 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all">FASA 2 (P2)</button>
+                        </div>
+
+                        <div class="flex flex-wrap gap-1 bg-slate-100 border border-slate-200 p-1.5 rounded-xl overflow-x-auto shadow-inner" id="bidang-selector-container">
+                            <!-- Dinamik -->
+                        </div>
+                        <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-4 rounded-xl flex items-center gap-2 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                            <i data-lucide="download" class="w-4 h-4"></i> Eksport Excel
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-sm">
+                    <div class="text-xs font-medium text-slate-700">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-600 text-white rounded-md mr-2 font-bold shadow-sm">
+                            <i data-lucide="zap" class="w-3.5 h-3.5"></i> Automasi <span id="label-auto-fasa" class="uppercase">P1</span>
+                        </span>
+                        Lengkapkan tarikh hari ini untuk semua ruangan kosong (bagi fasa terpilih) dengan satu klik.
+                    </div>
+                    <button onclick="tetapkanSemuaTarikhKosong()" class="bg-white border border-indigo-200 hover:border-indigo-400 text-indigo-700 text-xs font-bold py-2 px-4 rounded-xl flex items-center gap-2 shadow-sm transition-all hover:bg-indigo-50">
+                        <i data-lucide="calendar-plus" class="w-4 h-4"></i> Set Tarikh Serentak
+                    </button>
+                </div>
+
+                <div class="glass-card rounded-2xl overflow-hidden">
+                    <div class="bg-blue-50/60 border-b border-blue-200/60 p-5">
+                        <span class="text-xs font-extrabold text-blue-800 tracking-wider uppercase bg-white border border-blue-200 px-3 py-1.5 rounded-lg shadow-sm" id="active-bidang-label">
+                            BM - BAHASA MELAYU
+                        </span>
+                        <p class="mt-3 text-sm text-slate-700 font-medium" id="fasa-instruction-text">
+                            Perekodan untuk <b>Fasa 1 (P1)</b>. Klik nombor TP untuk set atau tukar nilai. Tarikh akan direkodkan automatik.
+                        </p>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar" id="transit-table-container">
+                        <!-- Dinamik -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: SLIP PELAPORAN ==================== -->
+            <section id="tab-content-laporan" class="tab-pane hidden space-y-6">
+                <div class="glass-card rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden">
+                    <div class="flex items-center gap-4">
+                        <div class="p-3 bg-emerald-100 text-emerald-600 rounded-xl"><i data-lucide="file-badge-2" class="w-6 h-6"></i></div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">Slip Pelaporan Individu</h2>
+                            <p class="text-sm text-slate-500 font-medium mt-0.5">Slip pelaporan merangkumi pentaksiran P1 & P2 bersebelahan.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                        <div class="relative">
+                            <i data-lucide="user-search" class="absolute left-3 top-2.5 h-4 w-4 text-slate-400"></i>
+                            <select id="report-select-murid" onchange="renderReport()" class="pl-9 bg-white border border-slate-300 rounded-xl text-sm p-2.5 pr-8 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm appearance-none cursor-pointer">
+                                <!-- Dinamik -->
+                            </select>
+                        </div>
+                        <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm py-2.5 px-5 rounded-xl flex items-center gap-2 shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6 space-y-3 print:hidden" id="ulasan-editor-wrapper">
+                    <label class="block text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="pen-tool" class="w-4 h-4 text-slate-500"></i> Ulasan Tambahan Guru (Pilihan):
+                    </label>
+                    <textarea id="ulasan-textarea" oninput="updateUlasan(this.value)" rows="2" placeholder="Taipkan pesanan khas untuk tatapan ibu bapa..." class="w-full p-4 border border-slate-200 rounded-xl text-sm bg-white/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-inner custom-scrollbar"></textarea>
+                </div>
+
+                <!-- A4 PRINT-READY CONTAINER -->
+                <div id="print-sheet" class="bg-white rounded-2xl border border-slate-200 p-8 md:p-12 shadow-xl mx-auto max-w-[21cm] text-black print:shadow-none print:border-none print:p-0 relative overflow-hidden">
+                    <!-- Kandungan Laporan Dinamik Sedia Dicetak -->
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: SETTING & PEMBANGUN ==================== -->
+            <section id="tab-content-setting" class="tab-pane hidden space-y-6 no-print">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass-card rounded-3xl p-8 space-y-5">
+                        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                            <i data-lucide="school" class="w-5 h-5 text-blue-600"></i> Profil Konfigurasi
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Prasekolah</label>
+                                <input type="text" id="setting-sekolah" oninput="updateMeta('namaSekolah', this.value)" class="w-full p-3 border border-slate-200 rounded-xl text-sm font-semibold bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Guru Pentaksir</label>
+                                <input type="text" id="setting-guru" oninput="updateMeta('namaGuru', this.value)" class="w-full p-3 border border-slate-200 rounded-xl text-sm font-semibold bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Sesi Tahun</label>
+                                    <input type="text" id="setting-tahun" oninput="updateMeta('tahun', this.value)" class="w-full p-3 border border-slate-200 rounded-xl text-sm font-semibold bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tarikh Cetak</label>
+                                    <input type="date" id="setting-tarikh" oninput="updateMeta('tarikhLaporan', this.value)" class="w-full p-3 border border-slate-200 rounded-xl text-sm font-semibold bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="bg-gradient-to-br from-indigo-800 to-indigo-900 rounded-3xl p-8 shadow-lg text-white relative overflow-hidden">
+                            <i data-lucide="code-2" class="absolute -right-4 -bottom-4 w-32 h-32 text-indigo-500/20"></i>
+                            <h3 class="text-lg font-bold flex items-center gap-2 mb-4 relative z-10">
+                                <i data-lucide="award" class="w-5 h-5 text-indigo-300"></i> Mengenai Pembangun
+                            </h3>
+                            <div class="flex items-center gap-5 relative z-10">
+                                <div class="bg-white/20 p-4 rounded-2xl backdrop-blur-sm border border-white/30 shadow-inner">
+                                    <i data-lucide="user" class="w-8 h-8 text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-bold text-white">Rosemini binti Abdul Salam</h4>
+                                    <p class="text-[11px] text-indigo-200 font-semibold uppercase tracking-widest mt-0.5">Pereka Struktur e-SPeK26</p>
+                                </div>
+                            </div>
+                            <p class="text-sm text-indigo-100/80 leading-relaxed mt-5 relative z-10 font-medium">
+                                Direka khusus bagi melancarkan proses perekodan transit guru prasekolah selari dengan standard Kurikulum Prasekolah 2026. Menjimatkan masa dengan automasi ulasan pintar.
+                            </p>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="hard-drive" class="w-4 h-4 text-slate-500"></i> Pengurusan Data Tempatan
+                            </h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="exportData()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 border border-indigo-200 transition-all">
+                                    <i data-lucide="download" class="w-4 h-4"></i> Backup JSON
+                                </button>
+                                <label class="bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 border border-slate-200 cursor-pointer transition-all">
+                                    <i data-lucide="upload" class="w-4 h-4"></i> Restore JSON
+                                    <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importData(event)">
+                                </label>
+                            </div>
+                            <button onclick="resetSystem()" class="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="alert-triangle" class="w-4 h-4"></i> Padam Semua Rekod (Reset)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-stone-400 text-xs py-6 text-center border-t border-slate-800 print:hidden relative z-20">
+        <div class="max-w-7xl mx-auto px-4 space-y-2">
+          <p class="font-medium tracking-wide text-slate-300">&copy; 2026 e-SPeK26 - Sistem Pentaksiran Prasekolah</p>
+          <p class="text-[10px] text-slate-500">Direka bentuk untuk mematuhi piawaian Kurikulum Prasekolah 2026: Dokumen Kurikulum Prasekolah</p>
+          <p class="text-[10px] text-indigo-300 font-semibold tracking-wider uppercase mt-2">Pembangun & Penyelaras Sistem: <span class="text-white">Rosemini binti Abdul Salam</span></p>
+        </div>
+    </footer>
+
+    <!-- MODAL TAMBAH/EDIT MURID -->
+    <div id="murid-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden no-print transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden transform scale-95 transition-transform" id="murid-modal-box">
+            <div class="bg-gradient-to-r from-slate-50 to-slate-100 p-5 border-b border-slate-200 flex justify-between items-center">
+                <h3 id="modal-title" class="text-sm font-extrabold text-slate-800 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-4 h-4 text-blue-600"></i> Daftar Murid Baharu
+                </h3>
+                <button onclick="closeMuridModal()" class="text-slate-400 hover:text-red-500 bg-white hover:bg-red-50 rounded-lg p-1.5 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="murid-form" onsubmit="saveMurid(event)" class="p-6 space-y-5 text-sm">
+                <input type="hidden" id="form-id">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5 text-xs uppercase tracking-wider">Nama Penuh Murid</label>
+                    <input type="text" id="form-nama" required class="w-full p-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white font-semibold uppercase transition-colors">
+                </div>
+                <div class="grid grid-cols-2 gap-5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5 text-xs uppercase tracking-wider">No. MyKid / IC</label>
+                        <input type="text" id="form-mykid" required class="w-full p-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white font-mono transition-colors">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5 text-xs uppercase tracking-wider">Umur (Tahun)</label>
+                        <select id="form-umur" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 font-semibold cursor-pointer transition-colors">
+                            <option value="4">4 Tahun</option>
+                            <option value="5">5 Tahun</option>
+                            <option value="6" selected>6 Tahun</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5 text-xs uppercase tracking-wider">Jantina</label>
+                        <select id="form-jantina" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 font-semibold cursor-pointer transition-colors">
+                            <option value="Lelaki">Lelaki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1.5 text-xs uppercase tracking-wider">No. Telefon Bapa/Penjaga</label>
+                        <input type="text" id="form-tel" class="w-full p-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white transition-colors">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5 text-xs uppercase tracking-wider">Nama Bapa / Penjaga</label>
+                    <input type="text" id="form-bapa" class="w-full p-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white uppercase transition-colors">
+                </div>
+                <div class="flex justify-end gap-3 pt-5 border-t border-slate-100 mt-2">
+                    <button type="button" onclick="closeMuridModal()" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-2.5 px-5 rounded-xl transition-colors">Batal</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">Simpan Data</button>
+                </div>
+            </form>
+          </div>
+    </div>
+
+    <!-- CUSTOM ALERT/CONFIRM MODAL -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden no-print transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden transform scale-95 transition-transform p-6 text-center" id="custom-modal-box">
+            <div id="custom-modal-icon" class="mx-auto flex items-center justify-center w-16 h-16 rounded-full mb-4"></div>
+            <h3 id="custom-modal-title" class="text-lg font-extrabold text-slate-800 mb-2 tracking-wide">Tajuk</h3>
+            <p id="custom-modal-desc" class="text-sm text-slate-500 font-medium mb-6 leading-relaxed">Keterangan</p>
+            <div id="custom-modal-actions" class="flex gap-3 justify-center"></div>
+        </div>
+    </div>
+
+    <!-- POPUP TOAST UI -->
+    <div id="toast-message" class="fixed bottom-6 right-6 bg-slate-900/95 backdrop-blur-sm text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toast-text" class="text-sm font-semibold tracking-wide">Berjaya!</span>
+    </div>
+
+    <!-- CODE SCRIPT LOGIK SISTEM -->
+    <script>
+        // Rujukan Standard Prestasi dan Tafsiran
+        const RUJUKAN_SP = {
+            SE: { nama: "SOSIOEMOSI", items: [{ id: "SE 1", tajuk: "Konsep kendiri positif & keyakinan diri", tafsiran: { 3: "Murid boleh menunjuk kebolehan sendiri dengan yakin and menerima pandangan orang lain secara positif.", 2: "Murid boleh menunjuk kebolehan sendiri dan mendengar pandangan orang lain.", 1: "Murid boleh mengenal kebolehan sendiri." }},{ id: "SE 2", tajuk: "Mengurus emosi dan tingkah laku", tafsiran: { 3: "Murid boleh menyesuaikan emosi and tingkah laku sendiri apabila terdapat keperluan dalam pelbagai situasi.", 2: "Murid boleh menyesuaikan emosi dan tingkah laku sendiri dengan rangsangan dalam situasi tertentu.", 1: "Murid boleh menyesuaikan emosi dan tingkah laku sendiri dengan bimbingan." }},{ id: "SE 3", tajuk: "Memahami keperluan orang lain & bekerjasama", tafsiran: { 3: "Murid boleh bekerjasama semasa melaksanakan aktiviti kumpulan serta mengambil kira keupayaan dan minat orang lain.", 2: "Murid boleh bekerjasama semasa aktiviti kumpulan tetapi tidak dapat bertolak ansur.", 1: "Murid boleh membuat aktiviti secara bersendirian sahaja semasa aktiviti kumpulan." }},{ id: "SE 4", tajuk: "Menghargai keunikan diri & orang lain", tafsiran: { 3: "Murid boleh menghormati keunikan diri and orang lain dalam pelbagai situasi.", 2: "Murid boleh menyatakan ciri keunikan diri dan orang lain dengan bimbingan.", 1: "Murid boleh menyedari keunikan diri sendiri." }}] },
+            FK: { nama: "FIZIKAL & KESEJAHTERAAN DIRI", items: [{ id: "FK 1", tajuk: "Kemahiran motor kasar (Lokomotor)", tafsiran: { 3: "Murid boleh melakukan kemahiran pergerakan lokomotor yang kompleks dengan lakuan yang betul.", 2: "Murid boleh melakukan pergerakan lokomotor asas dengan bimbingan.", 1: "Murid boleh meniru pergerakan lokomotor asas." }},{ id: "FK 2", tajuk: "Kemahiran motor halus", tafsiran: { 3: "Murid boleh menggunakan alatan tangan untuk menghasilkan karya atau melakukan tugasan secara berdikari.", 2: "Murid boleh menggunakan alatan tangan dengan bimbingan.", 1: "Murid boleh memegang alatan tangan dengan betul." }},{ id: "FK 3", tajuk: "Amalan kebersihan dan kesihatan diri", tafsiran: { 3: "Murid boleh mengamalkan kebersihan diri dan kesihatan secara konsisten dalam kehidupan harian.", 2: "Murid mengamalkan kebersihan diri dengan peringatan/bimbingan.", 1: "Murid tahu tentang kepentingan kebersihan diri." }},{ id: "FK 4", tajuk: "Menjaga keselamatan diri", tafsiran: { 3: "Murid boleh mengamalkan langkah keselamatan diri dalam pelbagai situasi secara berdikari.", 2: "Murid boleh menyatakan langkah keselamatan diri dengan bimbingan.", 1: "Murid mengenali situasi yang membahayakan diri." }},{ id: "FK 5", tajuk: "Amalan pemakanan sihat", tafsiran: { 3: "Murid boleh memilih makanan dan minuman yang sihat secara konsisten.", 2: "Murid boleh membedakan makanan sihat and tidak sihat.", 1: "Murid tahu kepentingan makanan berkhasiat." }}] },
+            BM: { nama: "BAHASA MELAYU", items: [{ id: "BM 1", tajuk: "Kemahiran Mendengar dan Bertutur", tafsiran: { 3: "Murid boleh bertutur dengan sebutan yang betul, intonasi yang sesuai dan sopan serta memberi respons.", 2: "Murid boleh bertutur dan memberi respons dengan bimbingan.", 1: "Murid boleh mendengar dan meniru bunyi bahasa." }},{ id: "BM 2", tajuk: "Kemahiran Membaca (Suku Kata & Perkataan)", tafsiran: { 3: "Murid boleh membaca perkataan and frasa mudah dengan lancar dan memahami maksudnya.", 2: "Murid boleh mengecam dan membaca suku kata atau perkataan mudah dengan bimbingan.", 1: "Murid boleh mengecam huruf abjad." }},{ id: "BM 3", tajuk: "Kemahiran Menulis", tafsiran: { 3: "Murid boleh menulis perkataan dan frasa mudah dengan kemas dan ejaan yang betul.", 2: "Murid boleh menyalin perkataan dengan bimbingan.", 1: "Murid boleh memegang alat tulis untuk membuat suratan/lakaran asas." }},{ id: "BM 4", tajuk: "Apresiasi Bahasa & Sastera", tafsiran: { 3: "Murid boleh menceritakan semula cerita atau menghayati puisi/pantun secara kreatif.", 2: "Murid boleh melibatkan diri dalam aktiviti sastera kanak-kanak dengan bimbingan.", 1: "Murid boleh mendengar perkongsian cerita dengan tumpuan." }}] },
+            BI: { nama: "ENGLISH LANGUAGE", items: [{ id: "BI 1", tajuk: "Listening and Speaking Skills", tafsiran: { 3: "Pupils can converse politely, express ideas clearly, and respond appropriately in simple English.", 2: "Pupils can understand and respond to simple instructions and questions with guidance.", 1: "Pupils can listen and repeat simple English words." }},{ id: "BI 2", tajuk: "Reading Skills (Sight Words & Sentences)", tafsiran: { 3: "Pupils can read and comprehend simple phrases and short sentences independently.", 2: "Pupils can read simple words (e.g., CVC words) with phonetic guidance.", 1: "Pupils can recognize and name most of the letters of the alphabet." }},{ id: "BI 3", tajuk: "Writing Skills", tafsiran: { 3: "Pupils can write simple words and phrases legibly with correct spelling.", 2: "Pupils can copy simple words or trace phrases with guidance.", 1: "Pupils can scribble or pre-write shapes and letters." }},{ id: "BI 4", tajuk: "Language Arts", tafsiran: { 3: "Pupils can participate actively and creatively in songs, rhymes, and role play.", 2: "Pupils can sing rhymes or chants with guidance.", 1: "Pupils show interest in rhymes, songs, and simple stories." }}] },
+            KF: { nama: "PERKEMBANGAN KOGNITIF (MATEMATIK & SAINS)", items: [{ id: "KF 1", tajuk: "Sains: Kemahiran Proses Sains (Memerhati/Mengelas)", tafsiran: { 3: "Murid boleh membuat penerokaan, pemerhatian yang terperinci dan mengelas objek berdasarkan pelbagai ciri.", 2: "Murid boleh membuat pemerhatian dan mengelas objek dengan bimbingan.", 1: "Murid boleh menyatakan pemerhatian asas." }},{ id: "KF 2", tajuk: "Sains: Meneroka Alam Fizikal & Bahan", tafsiran: { 3: "Murid boleh menerangkan perubahan fizikal bahan atau fenomena alam secara logik berdasarkan eksperimen mudah.", 2: "Murid boleh menjalankan aktiviti penerokaan fizikal dengan bimbingan.", 1: "Murid menunjukkan minat terhadap penerokaan alam sekitar." }},{ id: "KF 3", tajuk: "Matematik: Konsep Nombor (1-20)", tafsiran: { 3: "Murid boleh membilang, menulis, membanding, dan menyusun nombor 1 hingga 20 secara berdikari.", 2: "Murid boleh membilang dan mengecam nombor 1 hingga 10 dengan bimbingan.", 1: "Murid boleh menyebut nombor secara turutan." }},{ id: "KF 4", tajuk: "Matematik: Operasi Tambah & Tolak Mudah", tafsiran: { 3: "Murid boleh menyelesaikan masalah operasi tambah dan tolak mudah dalam lingkungan 18 menggunakan objek konkrit.", 2: "Murid boleh melakukan penambahan/penolakan mudah dengan bimbingan.", 1: "Murid memahami konsep menyatukan atau mengurangkan kumpulan objek." }},{ id: "KF 5", tajuk: "Matematik: Konsep Masa dan Waktu", tafsiran: { 3: "Murid boleh menyusun peristiwa mengikut masa dan menyatakan waktu (jam/hari/bulan) dengan betul.", 2: "Murid boleh mengenal pasti waktu pagi, petang, malam dengan bimbingan.", 1: "Murid mengetahui nama hari dalam seminggu." }},{ id: "KF 6", tajuk: "Matematik: Nilai Wang (Syiling & Kertas)", tafsiran: { 3: "Murid boleh mengecam, menamakan, dan menyusun nilai wang Malaysia sehingga RM10.", 2: "Murid boleh mengecam duit syiling dan kertas dengan bimbingan.", 1: "Murid mengetahui kegunaan wang." }},{ id: "KF 7", tajuk: "Matematik: Bentuk dan Ruang", tafsiran: { 3: "Murid boleh membina model kreatif menggunakan pelbagai bentuk 2D dan 3D secara berdikari.", 2: "Murid boleh mengecam bentuk 2D dan 3D yang biasa ditemui dengan bimbingan.", 1: "Murid boleh menamakan bentuk asas." }}] },
+            KE: { nama: "KREATIVITI & ESTETIKA", items: [{ id: "KE 1", tajuk: "Karya Seni Visual", tafsiran: { 3: "Murid boleh menghasilkan karya seni visual secara kreatif menggunakan pelbagai media.", 2: "Murid boleh menghasilkan karya seni visual dengan bimbingan.", 1: "Murid boleh menghasilkan karya seni visual melalui peniruan sahaja." }},{ id: "KE 2", tajuk: "Muzik dan Gerakan", tafsiran: { 3: "Murid boleh menunjukkan minat dan kebolehan menyanyi serta melakukan pergerakan kreatif mengikut tempo.", 2: "Murid boleh menyanyi tetapi kurang berkebolehan melakukan gerakan kreatif secara selari.", 1: "Murid boleh melibatkan diri secara pasif tanpa menunjukkan minat ketara." }},{ id: "KE 3", tajuk: "Drama dan Lakon Watak", tafsiran: { 3: "Murid boleh melakonkan pelbagai watak secara kreatif berdasarkan imaginasi.", 2: "Murid boleh melakonkan watak mudah dengan bimbingan guru.", 1: "Murid boleh meniru watak dalam lakonan yang ringkas." }},{ id: "KE 4", tajuk: "Apresiasi Seni Visual & Muzik", tafsiran: { 3: "Murid boleh menceritakan dan menghargai hasil seni sendiri serta rakan secara positif.", 2: "Murid menyatakan penghargaan ringkas terhadap hasil seni dengan bimbingan.", 1: "Murid hanya sekadar melihat atau mendengar persembahan." }}] },
+            KW: { nama: "PENDIDIKAN KEWARGANEGARAAN", items: [{ id: "KW 1", tajuk: "Identiti Diri dan Negara", tafsiran: { 3: "Murid menunjukkan rasa bangga sebagai rakyat Malaysia dan menghormati simbol-simbol negara (bendera, lagu kebangsaan).", 2: "Murid mengenali bendera Malaysia dan bendera negeri dengan bimbingan.", 1: "Murid tahu nama negara sendiri." }},{ id: "KW 2", tajuk: "Hubungan Kekeluargaan & Komuniti", tafsiran: { 3: "Murid menunjukkan amalan sopan, bertolak ansur, dan menghormati ahli keluarga serta masyarakat pelbagai kaum.", 2: "Murid boleh berinteraksi dengan ahli komuniti secara sopan dengan bimbingan.", 1: "Murid mengenali ahli keluarga terdekat." }},{ id: "KW 3", tajuk: "Tanggungjawab dan Nilai Sivik", tafsiran: { 3: "Murid boleh mengamalkan sikap bertanggungjawab terhadap diri, barang sendiri, dan kebersihan persekitaran secara konsisten.", 2: "Murid melakukan tugas/tanggungjawab dengan bimbingan atau teguran.", 1: "Murid tahu tanggungjawab asas di kelas." }}] },
+            PI: { nama: "PENDIDIKAN ISLAM / MORAL", items: [{ id: "PI 1", tajuk: "Rukun Iman / Rukun Islam / Nilai Murni", tafsiran: { 3: "Murid mengamalkan nilai-nilai murni atau memahami asas Rukun Iman & Islam secara konsisten dalam kehidupan seharian.", 2: "Murid boleh menyebut Rukun Iman/Islam atau menyatakan nilai murni dengan bimbingan.", 1: "Murid boleh meniru sebutan atau tingkah laku yang baik." }},{ id: "PI 2", tajuk: "Kemahiran Bersuci & Solat / Tingkah Laku Baik", tafsiran: { 3: "Murid boleh melakukan amalan bersuci (wuduk) and simulasi solat secara tertib atau menunjukkan moral yang cemerlang.", 2: "Murid boleh melakukan langkah wuduk/solat atau perbuatan baik dengan bimbingan berterusan.", 1: "Murid meniru pergerakan wuduk/solat atau perlakuan sopan." }},{ id: "PI 3", tajuk: "Sifat Mulia & Sirah / Hubungan Sesama Manusia", tafsiran: { 3: "Murid menunjukkan sifat-sifat mulia seperti amanah, jujur, dan berkasih sayang sesama makhluk ciptaan Allah / rakan.", 2: "Murid menyatakan sifat mulia atau kisah sirah dengan bimbingan.", 1: "Murid mendengar kisah sirah atau nasihat moral dengan baik." }},{ id: "PI 4", tajuk: "Membaca Huruf Hijaiyah / Mengelas Baik-Buruk", tafsiran: { 3: "Murid boleh membaca huruf hijaiyah berbaris tunggal dengan betul / membezakan perlakuan baik dan buruk dengan jelas.", 2: "Murid boleh mengecam huruf hijaiyah / mengenal pasti perlakuan baik dengan bimbingan.", 1: "Murid meniru bunyi huruf atau melihat perlakuan tanpa memahami impak." }}] }
+        };
+
+        const ulasanBank = {
+            "SE": { 3: "menunjukkan konsep kendiri yang amat positif, mampu mengurus emosi dengan sangat baik serta boleh bekerjasama dalam aktiviti kumpulan secara aktif", 2: "mampu bekerjasama dalam kumpulan dan menyesuaikan emosi dengan baik melalui sedikit bimbingan guru", 1: "mula mengenali kebolehan sendiri namun masih memerlukan sokongan untuk mengurus emosi dan tingkah laku dalam pergaulan" },
+            "FK": { 3: "sangat tangkas melakukan pergerakan fizikal, mahir mengkoordinasi motor halus serta amat cekap dalam menjaga kebersihan diri", 2: "mampu melakukan pergerakan fizikal yang terkawal dan dapat melaksanakan penjagaan kebersihan diri tahap asas", 1: "memerlukan bimbingan untuk melakukan pergerakan fizikal asas dan masih memerlukan bantuan penuh dalam pengurusan kendiri" },
+            "PI": { 3: "mampu melaksanakan ibadah dengan tertib, menghafaz surah terpilih dengan lancar serta mempamerkan adab terpuji dalam kehidupan", 2: "mampu melaksanakan asas ibadah dan mula menghafaz surah dengan panduan guru", 1: "mula mengenali asas kerohanian dan memerlukan bimbingan berterusan dalam perlakuan ibadah serta amalan adab" },
+            "KW": { 3: "menunjukkan sikap menghormati lambang negara dengan amat baik serta mendalami tanggungjawab sivik dalam komuniti", 2: "mampu mempamerkan sikap menghormati warga setempat dan lambang identiti negara dengan sedikit rangsangan", 1: "mula mengenal asas kenegaraan dan sivik namun memerlukan galakan dan dorongan untuk diamalkan" },
+            "BM": { 3: "mahir bertutur secara jelas dan sopan, mampu membaca ayat mudah dengan lancar serta dapat menyampaikan idea dengan baik", 2: "boleh memberi respons lisan dan membaca perkataan mudah walaupun kadang kala memerlukan sedikit bimbingan", 1: "memberikan respons yang terhad dan proses membaca masih bergantung sepenuhnya kepada bantuan simbol atau gambar" },
+            "BI": { 3: "is able to converse politely, read simple sentences confidently and express thoughts creatively", 2: "is able to respond to simple instructions and read familiar phrases with limited prompting", 1: "is able to respond to familiar sounds but needs continuous guidance to participate in daily conversations" },
+            "KF": { 3: "mempunyai sifat ingin tahu yang tinggi, cekap menyelesaikan operasi asas matematik dan berupaya berfikir secara logik", 2: "mampu membanding beza, mengelaskan objek dan menyelesaikan masalah asas harian dengan bimbingan", 1: "mula mengenali asas nombor dan objek di persekitaran tetapi memerlukan bantuan penuh untuk kemahiran saintifik" },
+            "KE": { 3: "amat kreatif dalam penghasilan karya seni visual, berani melakonkan watak dan amat menghayati pergerakan muzik", 2: "mampu menghasilkan karya seni dan mengikuti pergerakan muzik dengan panduan dan dorongan guru", 1: "agak pasif dalam aktiviti seni dan masih bergantung kepada peniruan dalam menghasilkan karya" }
+        };
+
+        const DATA_AWAL_MURID = [
+            { id: "m1", nama: "NURUL AAIRA TASNIM BINTI MOHD SUKRI", mykid: "200404110246", umur: "6", jantina: "Perempuan", bapa: "MOHD SUKRI BIN ISMAIL", tel: "013-9876543", alamat: "No. 12, Jalan Tunas Madani, 15200 Kota Bharu", catatan: "Aktif dalam kelas" },
+            { id: "m2", nama: "MOHAMAD PUTRA DANISH BIN MOHAMAD FAIRUZ", mykid: "200727110291", umur: "6", jantina: "Lelaki", bapa: "MOHAMAD FAIRUZ", tel: "019-8765432", alamat: "Lot 234, Kampung Kubang Kerian, 16150 Kota Bharu", catatan: "Suka melukis" },
+            { id: "m3", nama: "DAFIYA ANNUR BINTI ABDUL WAKIL", mykid: "200731110470", umur: "6", jantina: "Perempuan", bapa: "ABDUL WAKIL", tel: "011-2345678", alamat: "Taman Sri Amar, 15400 Kota Bharu", catatan: "Sangat fokus" }
+        ];
+
+        // Format data diperbaharui bagi memuatkan P1 dan P2
+        const SKOR_AWAL = {
+            "m1-SE-SE 1": { p1_tp: 2, p1_tarikh: "2026-06-15", p2_tp: 3, p2_tarikh: "2026-10-15" }, 
+            "m1-SE-SE 2": { p1_tp: 2, p1_tarikh: "2026-06-15", p2_tp: 3, p2_tarikh: "2026-10-15" }, 
+            "m1-SE-SE 3": { p1_tp: 3, p1_tarikh: "2026-06-15", p2_tp: 3, p2_tarikh: "2026-10-15" }, 
+            "m1-SE-SE 4": { p1_tp: 2, p1_tarikh: "2026-06-15", p2_tp: 3, p2_tarikh: "2026-10-15" },
+            "m1-FK-FK 1": { p1_tp: 2, p1_tarikh: "2026-06-22", p2_tp: 3, p2_tarikh: "2026-10-22" }, 
+            "m1-FK-FK 2": { p1_tp: 2, p1_tarikh: "2026-06-22", p2_tp: 2, p2_tarikh: "2026-10-22" }, 
+            "m1-FK-FK 3": { p1_tp: 2, p1_tarikh: "2026-06-22", p2_tp: 3, p2_tarikh: "2026-10-22" }, 
+            "m1-FK-FK 4": { p1_tp: 2, p1_tarikh: "2026-06-22", p2_tp: 3, p2_tarikh: "2026-10-22" }, 
+            "m1-FK-FK 5": { p1_tp: 2, p1_tarikh: "2026-06-22", p2_tp: 3, p2_tarikh: "2026-10-22" },
+            "m1-BM-BM 1": { p1_tp: 2, p1_tarikh: "2026-06-12", p2_tp: 3, p2_tarikh: "2026-11-12" }, 
+            "m1-BM-BM 2": { p1_tp: 3, p1_tarikh: "2026-06-12", p2_tp: 3, p2_tarikh: "2026-11-12" }, 
+            "m1-BM-BM 3": { p1_tp: 3, p1_tarikh: "2026-06-12", p2_tp: 3, p2_tarikh: "2026-11-12" }, 
+            "m1-BM-BM 4": { p1_tp: 3, p1_tarikh: "2026-06-12", p2_tp: 3, p2_tarikh: "2026-11-12" },
+            
+            "m2-SE-SE 1": { p1_tp: 3, p1_tarikh: "2026-06-15", p2_tp: "", p2_tarikh: "" }, 
+            "m2-SE-SE 2": { p1_tp: 2, p1_tarikh: "2026-06-15", p2_tp: "", p2_tarikh: "" }, 
+            "m2-SE-SE 3": { p1_tp: 2, p1_tarikh: "2026-06-15", p2_tp: "", p2_tarikh: "" }, 
+            "m2-SE-SE 4": { p1_tp: 3, p1_tarikh: "2026-06-15", p2_tp: "", p2_tarikh: "" },
+            "m2-FK-FK 1": { p1_tp: 3, p1_tarikh: "2026-06-22", p2_tp: "", p2_tarikh: "" }, 
+            "m2-FK-FK 2": { p1_tp: 3, p1_tarikh: "2026-06-22", p2_tp: "", p2_tarikh: "" }, 
+            "m2-FK-FK 3": { p1_tp: 2, p1_tarikh: "2026-06-22", p2_tp: "", p2_tarikh: "" }, 
+            "m2-FK-FK 4": { p1_tp: 2, p1_tarikh: "2026-06-22", p2_tp: "", p2_tarikh: "" }, 
+            "m2-FK-FK 5": { p1_tp: 3, p1_tarikh: "2026-06-22", p2_tp: "", p2_tarikh: "" },
+            "m2-BM-BM 1": { p1_tp: 3, p1_tarikh: "2026-06-12", p2_tp: "", p2_tarikh: "" }, 
+            "m2-BM-BM 2": { p1_tp: 2, p1_tarikh: "2026-06-12", p2_tp: "", p2_tarikh: "" }, 
+            "m2-BM-BM 3": { p1_tp: 2, p1_tarikh: "2026-06-12", p2_tp: "", p2_tarikh: "" }, 
+            "m2-BM-BM 4": { p1_tp: 3, p1_tarikh: "2026-06-12", p2_tp: "", p2_tarikh: "" }
+        };
+
+        let muridList = JSON.parse(localStorage.getItem('transit_g_murid_26')) || DATA_AWAL_MURID;
+        let skorData = JSON.parse(localStorage.getItem('transit_g_skor_26')) || SKOR_AWAL;
+        let ulasanGuru = JSON.parse(localStorage.getItem('transit_g_ulasan_26')) || {};
+        let metaInfo = JSON.parse(localStorage.getItem('transit_g_meta_26')) || { namaSekolah: "Prasekolah Tunas Madani 1", namaGuru: "Rosemini Binti Abdul Salam", tahun: "2026", tarikhLaporan: "2026-11-20" };
+
+        let activeTab = 'dashboard';
+        let selectedBidang = 'BM';
+        let selectedMuridId = muridList[0]?.id || '';
+        let currentFasa = 'p1'; // Fasa aktif semasa
+        let myChartInstance = null;
+
+        // Penghijrahan Data Lama -> Format P1 & P2
+        function migrateData() {
+            let changed = false;
+            Object.keys(skorData).forEach(k => {
+                if (skorData[k].tp !== undefined) {
+                    skorData[k].p1_tp = skorData[k].tp;
+                    skorData[k].p1_tarikh = skorData[k].tarikh;
+                    skorData[k].p2_tp = '';
+                    skorData[k].p2_tarikh = '';
+                    delete skorData[k].tp;
+                    delete skorData[k].tarikh;
+                    changed = true;
+                } else if (skorData[k].p1_tp === undefined) {
+                    skorData[k].p1_tp = ''; skorData[k].p1_tarikh = '';
+                    skorData[k].p2_tp = ''; skorData[k].p2_tarikh = '';
+                    changed = true;
+                }
+            });
+            if(changed) saveData();
+        }
+
+        function showModal(title, desc, type, onConfirm = null) {
+            const modal = document.getElementById('custom-modal');
+            const box = document.getElementById('custom-modal-box');
+            const icon = document.getElementById('custom-modal-icon');
+            const actions = document.getElementById('custom-modal-actions');
+            
+            document.getElementById('custom-modal-title').innerText = title;
+            document.getElementById('custom-modal-desc').innerText = desc;
+            
+            if (type === 'error' || type === 'confirm') {
+                icon.className = "mx-auto flex items-center justify-center w-16 h-16 rounded-full bg-red-100 text-red-600 mb-4";
+                icon.innerHTML = '<i data-lucide="alert-triangle" class="w-8 h-8"></i>';
+            } else {
+                icon.className = "mx-auto flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-600 mb-4";
+                icon.innerHTML = '<i data-lucide="info" class="w-8 h-8"></i>';
+            }
+
+            if (type === 'confirm') {
+                actions.innerHTML = `
+                    <button onclick="closeCustomModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition-colors text-sm">Batal</button>
+                    <button id="btn-modal-confirm" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl transition-colors text-sm">Ya, Teruskan</button>
+                `;
+                document.getElementById('btn-modal-confirm').onclick = () => { if(onConfirm) onConfirm(); closeCustomModal(); };
+            } else {
+                actions.innerHTML = `<button id="btn-modal-close" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition-colors text-sm">Faham</button>`;
+                document.getElementById('btn-modal-close').onclick = () => { if(onConfirm) onConfirm(); closeCustomModal(); };
+            }
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => { box.classList.remove('scale-95'); }, 10);
+            lucide.createIcons();
+        }
+
+        function closeCustomModal() {
+            const modal = document.getElementById('custom-modal');
+            const box = document.getElementById('custom-modal-box');
+            box.classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 150);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-message');
+            document.getElementById('toast-text').innerText = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        function saveData() {
+            localStorage.setItem('transit_g_murid_26', JSON.stringify(muridList));
+            localStorage.setItem('transit_g_skor_26', JSON.stringify(skorData));
+            localStorage.setItem('transit_g_ulasan_26', JSON.stringify(ulasanGuru));
+            localStorage.setItem('transit_g_meta_26', JSON.stringify(metaInfo));
+            document.getElementById('count-murid').innerText = muridList.length;
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-blue-600', 'text-blue-700');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+            
+            const activeBtn = document.getElementById(`tab-btn-${tab}`);
+            activeBtn.classList.remove('text-slate-500');
+            activeBtn.classList.add('active', 'border-blue-600', 'text-blue-700');
+
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.add('hidden'); pane.classList.remove('block');
+            });
+            document.getElementById(`tab-content-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-content-${tab}`).classList.add('block');
+
+            if(tab === 'dashboard') renderDashboard();
+            if(tab === 'transit') renderTransitSheet();
+            if(tab === 'laporan') { populateReportSelect(); renderReport(); }
+        }
+
+        // ================== DIAGNOSTIK DASHBOARD ==================
+        function renderDashboard() {
+            const totalStudents = muridList.length;
+            document.getElementById('dash-total-students').innerText = totalStudents;
+
+            if (totalStudents === 0) {
+                document.getElementById('dash-excel-count').innerText = 0; document.getElementById('dash-good-count').innerText = 0; document.getElementById('dash-needs-count').innerText = 0;
+                document.getElementById('dashboard-progress-bars').innerHTML = '<p class="text-sm text-slate-400 py-4 text-center">Tiada data murid. Sila daftar murid di Tab Maklumat Murid.</p>';
+                return;
+            }
+
+            let excelCount = 0; let goodCount = 0; let needsCount = 0;
+            const keysTunjang = Object.keys(RUJUKAN_SP);
+            
+            muridList.forEach(m => {
+                let totalScore = 0; let scoredItems = 0;
+                keysTunjang.forEach(bidangKey => {
+                    RUJUKAN_SP[bidangKey].items.forEach(item => {
+                        const key = `${m.id}-${bidangKey}-${item.id}`; 
+                        const val2 = skorData[key]?.p2_tp;
+                        const val1 = skorData[key]?.p1_tp;
+                        const val = val2 ? val2 : val1; // Gunakan P2 jika ada, jika tiada guna P1
+                        if (val) { totalScore += parseInt(val); scoredItems++; }
+                    });
+                });
+                const purataKeseluruhan = scoredItems > 0 ? (totalScore / scoredItems) : 0;
+                if (purataKeseluruhan >= 2.5) excelCount++; else if (purataKeseluruhan >= 1.5) goodCount++; else needsCount++;
+            });
+
+            document.getElementById('dash-excel-count').innerText = excelCount; document.getElementById('dash-good-count').innerText = goodCount; document.getElementById('dash-needs-count').innerText = needsCount;
+            renderDashboardChart(excelCount, goodCount, needsCount);
+
+            let progressHtml = ''; let bestDomain = { nama: '', purata: 0 }; let worstDomain = { nama: '', purata: 4 };
+            const colorPalettes = { SE: 'bg-emerald-500', FK: 'bg-blue-500', BM: 'bg-indigo-500', BI: 'bg-purple-500', KF: 'bg-amber-500', KE: 'bg-pink-500', KW: 'bg-teal-500', PI: 'bg-rose-500' };
+
+            keysTunjang.forEach(bidangKey => {
+                const bObj = RUJUKAN_SP[bidangKey]; let bSum = 0; let bCount = 0;
+                muridList.forEach(m => { 
+                    bObj.items.forEach(item => { 
+                        const val2 = skorData[`${m.id}-${bidangKey}-${item.id}`]?.p2_tp; 
+                        const val1 = skorData[`${m.id}-${bidangKey}-${item.id}`]?.p1_tp; 
+                        const val = val2 ? val2 : val1;
+                        if (val) { bSum += parseInt(val); bCount++; } 
+                    }); 
+                });
+                const purataTunjang = bCount > 0 ? (bSum / bCount) : 0; const percent = ((purataTunjang / 3) * 100).toFixed(0); const colorClass = colorPalettes[bidangKey] || 'bg-slate-500';
+                
+                if (purataTunjang > bestDomain.purata) bestDomain = { nama: bObj.nama, purata: purataTunjang };
+                if (purataTunjang > 0 && purataTunjang < worstDomain.purata) worstDomain = { nama: bObj.nama, purata: purataTunjang };
+
+                progressHtml += `<div class="space-y-1.5"><div class="flex justify-between items-center text-xs"><span class="font-bold text-slate-700">${bidangKey} - Tunjang ${bObj.nama}</span><span class="font-extrabold text-slate-900">${purataTunjang.toFixed(2)} / 3.00 (${percent}%)</span></div><div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="${colorClass} h-full rounded-full transition-all duration-1000 shadow-inner" style="width: ${percent}%"></div></div></div>`;
+            });
+
+            document.getElementById('dashboard-progress-bars').innerHTML = progressHtml;
+            document.getElementById('best-domain-insight').innerText = bestDomain.purata > 0 ? `Tunjang ${bestDomain.nama} menunjukkan penguasaan tertinggi kelas dengan purata skor ${bestDomain.purata.toFixed(2)}/3.00.` : "Belum ada rekod pentaksiran diisi.";
+            document.getElementById('worst-domain-insight').innerText = worstDomain.purata < 4 ? `Tunjang ${worstDomain.nama} memerlukan fokus bimbingan tambahan dengan purata semasa ${worstDomain.purata.toFixed(2)}/3.00.` : "Semua tunjang belum dinilai.";
+        }
+
+        function renderDashboardChart(excel, good, needs) {
+            const ctx = document.getElementById('dashboardChart').getContext('2d');
+            if (myChartInstance) myChartInstance.destroy();
+            const datasetData = (excel === 0 && good === 0 && needs === 0) ? [0, 0, 0, 1] : [excel, good, needs];
+            const datasetLabels = (excel === 0 && good === 0 && needs === 0) ? ['Tiada Data'] : ['Cemerlang', 'Baik', 'Bimbingan'];
+            const datasetColors = (excel === 0 && good === 0 && needs === 0) ? ['#cbd5e1'] : ['#10b981', '#f59e0b', '#ef4444'];
+            myChartInstance = new Chart(ctx, { type: 'doughnut', data: { labels: datasetLabels, datasets: [{ data: datasetData, backgroundColor: datasetColors, borderWidth: 2, borderColor: '#ffffff', hoverOffset: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11, family: 'Plus Jakarta Sans', weight: 'bold' }, padding: 20, usePointStyle: true, pointStyle: 'circle' } } }, cutout: '70%', animation: { animateScale: true, animateRotate: true } } });
+        }
+
+        // ================== MAKLUMAT MURID ==================
+        function renderTable() {
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            const tbody = document.getElementById('murid-table-body'); tbody.innerHTML = '';
+            const filtered = muridList.filter(m => m.nama.toLowerCase().includes(searchVal) || m.mykid.includes(searchVal));
+            if(filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-medium">Tiada rekod pelajar ditemui. Sila tambah baharu.</td></tr>`; return; }
+            filtered.forEach((m, idx) => {
+                tbody.innerHTML += `<tr class="hover:bg-blue-50/50 transition-colors"><td class="p-4 font-semibold text-slate-500 text-center">${idx + 1}</td><td class="p-4 font-bold text-slate-900">${m.nama}</td><td class="p-4 font-mono text-slate-600">${m.mykid}</td><td class="p-4 text-center font-semibold">${m.umur} Tahun</td><td class="p-4 text-center"><span class="inline-block px-3 py-1 rounded-lg text-xs font-bold ${m.jantina === 'Lelaki' ? 'bg-blue-100 text-blue-700':'bg-pink-100 text-pink-700'}">${m.jantina}</span></td><td class="p-4 text-slate-700 font-medium">${m.bapa || '-'}</td><td class="p-4 text-slate-700 font-medium">${m.tel || '-'}</td><td class="p-4 text-right flex justify-end gap-2"><button onclick="editMurid('${m.id}')" class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="Sunting profil"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button onclick="deleteMurid('${m.id}')" class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors" title="Padam murid"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`;
+            });
+            lucide.createIcons();
+        }
+
+        function openMuridModal(id = null) {
+            const modal = document.getElementById('murid-modal'); const box = document.getElementById('murid-modal-box');
+            const title = document.getElementById('modal-title'); const form = document.getElementById('murid-form');
+            form.reset(); document.getElementById('form-id').value = '';
+            if(id) {
+                title.innerHTML = '<i data-lucide="user-pen" class="w-4 h-4 text-blue-600"></i> Sunting Maklumat Murid';
+                const m = muridList.find(x => x.id === id);
+                if(m) { document.getElementById('form-id').value = m.id; document.getElementById('form-nama').value = m.nama; document.getElementById('form-mykid').value = m.mykid; document.getElementById('form-umur').value = m.umur; document.getElementById('form-jantina').value = m.jantina; document.getElementById('form-bapa').value = m.bapa || ''; document.getElementById('form-tel').value = m.tel || ''; }
+            } else { title.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4 text-blue-600"></i> Daftar Murid Baharu'; }
+            modal.classList.remove('hidden'); setTimeout(() => { box.classList.remove('scale-95'); }, 10); lucide.createIcons();
+        }
+        function closeMuridModal() { const modal = document.getElementById('murid-modal'); const box = document.getElementById('murid-modal-box'); box.classList.add('scale-95'); setTimeout(() => { modal.classList.add('hidden'); }, 150); }
+        function saveMurid(e) { e.preventDefault(); const id = document.getElementById('form-id').value; const nama = document.getElementById('form-nama').value.toUpperCase(); const mykid = document.getElementById('form-mykid').value; const umur = document.getElementById('form-umur').value; const jantina = document.getElementById('form-jantina').value; const bapa = document.getElementById('form-bapa').value.toUpperCase(); const tel = document.getElementById('form-tel').value; if(id) { muridList = muridList.map(m => m.id === id ? {id, nama, mykid, umur, jantina, bapa, tel} : m); } else { const newId = 'm_' + Date.now(); muridList.push({id: newId, nama, mykid, umur, jantina, bapa, tel}); if(!selectedMuridId) selectedMuridId = newId; } saveData(); renderTable(); closeMuridModal(); showToast("Maklumat murid disimpan!"); }
+        function editMurid(id) { openMuridModal(id); }
+        function deleteMurid(id) { 
+            showModal('Pengesahan Padam', 'Adakah anda pasti mahu memadam murid ini secara kekal?', 'confirm', () => {
+                muridList = muridList.filter(m => m.id !== id); 
+                Object.keys(skorData).forEach(k => { if(k.startsWith(id + '-')) delete skorData[k]; }); 
+                saveData(); 
+                renderTable(); 
+                showToast("Maklumat murid dipadam."); 
+            }); 
+        }
+
+        // ================== TRANSIT SHEET ==================
+        function setFasa(fasa) {
+            currentFasa = fasa;
+            if (fasa === 'p1') {
+                document.getElementById('btn-fasa-p1').className = 'py-1.5 px-4 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition-all';
+                document.getElementById('btn-fasa-p2').className = 'py-1.5 px-4 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all';
+                document.getElementById('fasa-instruction-text').innerHTML = "Perekodan untuk <b>Fasa 1 (P1)</b>. Klik nombor TP untuk set atau tukar nilai. Tarikh akan direkodkan automatik.";
+            } else {
+                document.getElementById('btn-fasa-p1').className = 'py-1.5 px-4 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all';
+                document.getElementById('btn-fasa-p2').className = 'py-1.5 px-4 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition-all';
+                document.getElementById('fasa-instruction-text').innerHTML = "Perekodan untuk <b>Fasa 2 (P2)</b>. Pastikan Fasa 1 sudah dilengkapkan terlebih dahulu jika perlu.";
+            }
+            document.getElementById('label-auto-fasa').innerText = currentFasa.toUpperCase();
+            renderTransitSheet();
+        }
+
+        function renderTransitSelectors() {
+            const container = document.getElementById('bidang-selector-container'); container.innerHTML = '';
+            Object.keys(RUJUKAN_SP).forEach(k => { container.innerHTML += `<button onclick="selectBidang('${k}')" class="py-2 px-4 rounded-lg text-xs font-extrabold tracking-wide transition-all ${selectedBidang === k ? 'bg-indigo-600 text-white shadow-md transform -translate-y-0.5':'text-slate-600 hover:text-indigo-700 hover:bg-indigo-50'}">${k}</button>`; });
+        }
+        function selectBidang(k) { selectedBidang = k; document.getElementById('active-bidang-label').innerText = `${k} - ${RUJUKAN_SP[k].nama}`; renderTransitSelectors(); renderTransitSheet(); }
+        function setScoreByClick(muridId, bidangId, itemId, scoreValue) { 
+            const key = `${muridId}-${bidangId}-${itemId}`; 
+            const tarikhSemasa = metaInfo.tarikhLaporan || new Date().toISOString().split('T')[0]; 
+            
+            if(!skorData[key]) skorData[key] = { p1_tp: '', p1_tarikh: '', p2_tp: '', p2_tarikh: '' }; 
+            const tpKey = currentFasa + '_tp';
+            const tarikhKey = currentFasa + '_tarikh';
+
+            if (skorData[key][tpKey] == scoreValue) { skorData[key][tpKey] = ''; } 
+            else { 
+                skorData[key][tpKey] = scoreValue; 
+                if(!skorData[key][tarikhKey]) skorData[key][tarikhKey] = tarikhSemasaFormat(); 
+            } 
+            saveData(); renderTransitSheet(); 
+        }
+        function handleDateChangeDirect(muridId, bidangId, itemId, dateValue) { 
+            const key = `${muridId}-${bidangId}-${itemId}`; 
+            if(!skorData[key]) skorData[key] = { p1_tp: '', p1_tarikh: '', p2_tp: '', p2_tarikh: '' }; 
+            skorData[key][currentFasa + '_tarikh'] = dateValue; 
+            saveData(); 
+        }
+        function tarikhSemasaFormat() { const d = new Date(); let month = '' + (d.getMonth() + 1); let day = '' + d.getDate(); const year = d.getFullYear(); if (month.length < 2) month = '0' + month; if (day.length < 2) day = '0' + day; return [year, month, day].join('-'); }
+        function tetapkanSemuaTarikhKosong() { 
+            const tarikhSet = tarikhSemasaFormat(); 
+            const activeBidangObj = RUJUKAN_SP[selectedBidang]; 
+            let countUpdated = 0; 
+            muridList.forEach(m => { 
+                activeBidangObj.items.forEach(item => { 
+                    const key = `${m.id}-${selectedBidang}-${item.id}`; 
+                    if(skorData[key] && skorData[key][currentFasa + '_tp'] && !skorData[key][currentFasa + '_tarikh']) { 
+                        skorData[key][currentFasa + '_tarikh'] = tarikhSet; countUpdated++; 
+                    } 
+                }); 
+            }); 
+            if (countUpdated > 0) { saveData(); renderTransitSheet(); showToast(`Berjaya tetapkan ${countUpdated} tarikh kosong!`); } 
+            else { showModal("Makluman", "Semua ruangan yang mempunyai TP telah pun mempunyai tarikh.", "info"); } 
+        }
+        
+        function getPurata(muridId, bidangId, fasa = currentFasa) { 
+            const items = RUJUKAN_SP[bidangId].items; let sum = 0; let count = 0; 
+            items.forEach(item => { const tp = skorData[`${muridId}-${bidangId}-${item.id}`]?.[fasa + '_tp']; if(tp) { sum += parseInt(tp); count++; } }); 
+            return count > 0 ? (sum / count).toFixed(2) : "-"; 
+        }
+        function getRumusan(purata) { if(purata === "-") return "Belum Dinilai"; const val = parseFloat(purata); if(val >= 2.5) return "Cemerlang (TP3)"; if(val >= 1.5) return "Tahap Baik (TP2)"; return "Memuaskan (TP1)"; }
+
+        function renderTransitSheet() {
+            const container = document.getElementById('transit-table-container'); const activeBidangObj = RUJUKAN_SP[selectedBidang];
+            let html = `<table class="w-full text-left border-collapse table-fixed min-w-[900px]"><thead><tr class="bg-indigo-900 border-b border-indigo-800 text-xs font-extrabold text-indigo-50 uppercase tracking-wider"><th class="p-3 w-12 text-center border-r border-indigo-800/50" rowspan="2">Bil</th><th class="p-3 w-64 border-r border-indigo-800/50" rowspan="2">Nama Murid</th>`;
+            activeBidangObj.items.forEach(item => { html += `<th class="p-3 border-r border-indigo-800/50 text-center text-white" colspan="2" title="${item.tajuk}">${item.id}</th>`; });
+            html += `<th class="p-3 w-24 text-center border-r border-indigo-800/50" rowspan="2">Purata TP</th><th class="p-3 w-40 text-center" rowspan="2">Rumusan</th></tr><tr class="bg-indigo-800 text-[10px] font-bold text-indigo-200 uppercase tracking-widest">`;
+            activeBidangObj.items.forEach(() => { html += `<th class="p-2 border-r border-indigo-700/50 text-center w-28">TP ${currentFasa.toUpperCase()}</th><th class="p-2 border-r border-indigo-700/50 text-center w-32">Tarikh ${currentFasa.toUpperCase()}</th>`; });
+            html += `</tr></thead><tbody class="divide-y divide-slate-200 text-sm bg-white">`;
+
+            muridList.forEach((m, idx) => {
+                const purata = getPurata(m.id, selectedBidang, currentFasa);
+                html += `<tr class="hover:bg-blue-50/50 transition-colors group"><td class="p-3 text-center text-slate-500 font-bold border-r border-slate-100">${idx + 1}</td><td class="p-3 font-bold text-slate-900 whitespace-nowrap overflow-hidden text-ellipsis border-r border-slate-100 group-hover:text-blue-700 transition-colors" title="${m.nama}">${m.nama}</td>`;
+                activeBidangObj.items.forEach(item => {
+                    const key = `${m.id}-${selectedBidang}-${item.id}`; 
+                    const tpKey = currentFasa + '_tp';
+                    const tarikhKey = currentFasa + '_tarikh';
+                    const score = skorData[key]?.[tpKey] || ""; 
+                    const date = skorData[key]?.[tarikhKey] || "";
+                    
+                    html += `<td class="p-2 border-r border-slate-100 text-center"><div class="inline-flex rounded-lg shadow-sm" role="group"><button type="button" onclick="setScoreByClick('${m.id}', '${selectedBidang}', '${item.id}', 1)" class="px-2.5 py-1.5 text-xs font-bold rounded-l-lg border-y border-l transition-all ${score == 1 ? 'bg-red-500 text-white border-red-500 transform scale-110 z-10 shadow-md':'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">1</button><button type="button" onclick="setScoreByClick('${m.id}', '${selectedBidang}', '${item.id}', 2)" class="px-2.5 py-1.5 text-xs font-bold border transition-all ${score == 2 ? 'bg-amber-500 text-white border-amber-500 transform scale-110 z-10 shadow-md':'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">2</button><button type="button" onclick="setScoreByClick('${m.id}', '${selectedBidang}', '${item.id}', 3)" class="px-2.5 py-1.5 text-xs font-bold rounded-r-lg border-y border-r transition-all ${score == 3 ? 'bg-emerald-500 text-white border-emerald-500 transform scale-110 z-10 shadow-md':'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">3</button></div></td><td class="p-2 border-r border-slate-100"><input type="date" value="${date}" oninput="handleDateChangeDirect('${m.id}', '${selectedBidang}', '${item.id}', this.value)" class="w-full p-1.5 text-xs border border-slate-200 rounded-lg text-center focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono font-semibold bg-slate-50 focus:bg-white transition-colors"></td>`;
+                });
+                let rumusanColor = purata >= 2.5 ? 'text-emerald-600 bg-emerald-50' : (purata >= 1.5 ? 'text-amber-600 bg-amber-50' : (purata > 0 ? 'text-red-600 bg-red-50' : 'text-slate-400'));
+                html += `<td class="p-3 border-r border-slate-100 text-center font-black text-slate-800">${purata}</td><td class="p-3 border-r border-slate-100 text-center font-bold text-[11px] ${rumusanColor}"><span class="px-2 py-1 rounded-md inline-block w-full">${getRumusan(purata)}</span></td></tr>`;
+            });
+            html += `</tbody></table>`; container.innerHTML = html;
+        }
+
+        // ================== SLIP PELAPORAN & ULASAN PINTAR ==================
+        function populateReportSelect() { const select = document.getElementById('report-select-murid'); select.innerHTML = ''; if(muridList.length === 0) { select.innerHTML = `<option value="">Tiada Pelajar</option>`; return; } muridList.forEach(m => { select.innerHTML += `<option value="${m.id}" ${selectedMuridId === m.id ? 'selected':''}>${m.nama}</option>`; }); }
+        function updateUlasan(val) { ulasanGuru[selectedMuridId] = val; saveData(); const commentPrint = document.getElementById('print-ulasan-text'); if(commentPrint) { commentPrint.innerText = val || "Sistem telah menyediakan ulasan automatik. Jika ada tambahan, ia akan tertera di sini."; } }
+        
+        function generateSmartComment(muridId) {
+            const m = muridList.find(x => x.id === muridId); if(!m) return "";
+            let activeScores = {}; let hasData = false;
+            Object.keys(RUJUKAN_SP).forEach(bidangKey => { 
+                let p1 = getPurata(muridId, bidangKey, 'p1');
+                let p2 = getPurata(muridId, bidangKey, 'p2');
+                let val = (p2 !== "-") ? parseFloat(p2) : (p1 !== "-" ? parseFloat(p1) : "-");
+                if (val !== "-") { activeScores[bidangKey] = val; hasData = true; } 
+            });
+            if (!hasData) return `Data pentaksiran masih kosong. Sila isikan penilaian di ruangan Rekod Transit terlebih dahulu.`;
+            
+            let excellent = []; let good = []; let needsHelp = [];
+            for (const [key, score] of Object.entries(activeScores)) { if (score >= 2.5) excellent.push(key); else if (score >= 1.5) good.push(key); else needsHelp.push(key); }
+            
+            let firstName = m.nama.split(' ')[0]; let perfText = excellent.length >= 4 ? "sangat membanggakan" : (excellent.length > 0 ? "memuaskan" : "yang masih di peringkat asas");
+            let generatedComment = `Berdasarkan perekodan transit terkini, pencapaian <b>${firstName}</b> adalah ${perfText}. Secara holistik mengikut Kurikulum Prasekolah 2026, `;
+            
+            if (excellent.length > 0) { let subKey = excellent[0]; generatedComment += `potensi terbaik murid terserlah dalam Tunjang ${RUJUKAN_SP[subKey].nama}, di mana murid <b>${ulasanBank[subKey][3]}</b>. `; if (excellent.length > 1) { let subKey2 = excellent[1]; generatedComment += `Selain itu, bagi penguasaan ${RUJUKAN_SP[subKey2].nama}, murid juga didapati <b>${ulasanBank[subKey2][3]}</b>. `; } }
+            if (good.length > 0) { let subKey = good[0]; let pengikat = excellent.length > 0 ? "Walau bagaimanapun, dalam aspek " : "Bagi aspek dominan murid iaitu "; generatedComment += `${pengikat} <b>${RUJUKAN_SP[subKey].nama}</b>, didapati murid <b>${ulasanBank[subKey][2]}</b>. `; }
+            if (needsHelp.length > 0) { let subKey = needsHelp[0]; generatedComment += `Fokus dan bimbingan yang lebih kerap amat diperlukan dalam aspek <b>${RUJUKAN_SP[subKey].nama}</b> kerana murid didapati <b>${ulasanBank[subKey][1]}</b>. `; }
+            
+            generatedComment += `Rangsangan dan kerjasama berterusan daripada ibu bapa di rumah amat diharapkan demi menyokong potensi optimum anak ini.`;
+            return generatedComment;
+        }
+
+        function renderReport() {
+            const select = document.getElementById('report-select-murid'); selectedMuridId = select.value; const m = muridList.find(x => x.id === selectedMuridId); const printSheet = document.getElementById('print-sheet');
+            if(!m) { printSheet.innerHTML = `<div class="text-center text-slate-400 p-12 flex flex-col items-center gap-3"><i data-lucide="folder-search" class="w-12 h-12"></i><p>Sila daftarkan maklumat pelajar terlebih dahulu.</p></div>`; document.getElementById('ulasan-editor-wrapper').classList.add('hidden'); lucide.createIcons(); return; }
+            document.getElementById('ulasan-editor-wrapper').classList.remove('hidden'); document.getElementById('ulasan-textarea').value = ulasanGuru[m.id] || "";
+
+            let html = `
+                <div class="text-center space-y-2 border-b-[3px] border-slate-900 pb-5 mb-5 relative">
+                    <h2 class="text-xl font-black uppercase tracking-tight text-slate-900">REKOD PELAPORAN PERKEMBANGAN MURID</h2>
+                    <h3 class="text-sm font-extrabold tracking-widest uppercase text-slate-700">${metaInfo.namaSekolah}</h3>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500">KEMENTERIAN PENDIDIKAN MALAYSIA</p>
+                </div>
+                <div class="grid grid-cols-2 gap-y-3 text-xs font-bold py-3 bg-slate-50 border border-slate-200 p-4 rounded-xl mb-5">
+                    <div class="flex"><span class="text-slate-500 w-28">NAMA MURID:</span> <span class="uppercase text-slate-900 ml-2">${m.nama}</span></div>
+                    <div class="flex"><span class="text-slate-500 w-28">NO. MYKID:</span> <span class="font-mono text-slate-900 ml-2">${m.mykid || "-"}</span></div>
+                    <div class="flex"><span class="text-slate-500 w-28">UMUR:</span> <span class="text-slate-900 ml-2">${m.umur} TAHUN</span></div>
+                    <div class="flex"><span class="text-slate-500 w-28">NAMA GURU:</span> <span class="uppercase text-slate-900 ml-2">${metaInfo.namaGuru}</span></div>
+                    <div class="flex"><span class="text-slate-500 w-28">TAHUN SESI:</span> <span class="text-slate-900 ml-2">${metaInfo.tahun}</span></div>
+                    <div class="flex"><span class="text-slate-500 w-28">TARIKH DIJANA:</span> <span class="text-slate-900 font-mono ml-2">${metaInfo.tarikhLaporan}</span></div>
+                </div>
+                <h4 class="text-xs font-black uppercase mb-3 bg-blue-600 text-white p-2.5 rounded-lg text-center tracking-widest shadow-sm print:bg-slate-800 print:text-white">PENCAPAIAN STANDARD PRESTASI MENGIKUT TUNJANG</h4>
+                <div class="border border-slate-300 rounded-xl overflow-hidden shadow-sm print:shadow-none">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b-2 border-slate-300 font-extrabold text-slate-800 uppercase tracking-wider">
+                                <th class="p-2.5 w-10 text-center border-r border-slate-300">Bil</th>
+                                <th class="p-2.5 border-r border-slate-300 w-48">Bidang Pembelajaran</th>
+                                <th class="p-2.5 w-20 text-center border-r border-slate-300">Standard</th>
+                                <th class="p-2.5 w-10 text-center border-r border-slate-300 bg-blue-50 print:bg-slate-200">P1</th>
+                                <th class="p-2.5 w-10 text-center border-r border-slate-300 bg-emerald-50 print:bg-slate-200">P2</th>
+                                <th class="p-2.5">Tafsiran Prestasi (Terkini)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+            `;
+
+            Object.keys(RUJUKAN_SP).forEach((bidangKey, bIdx) => {
+                const bidangObj = RUJUKAN_SP[bidangKey];
+                bidangObj.items.forEach((item, iIdx) => {
+                    const key = `${m.id}-${bidangKey}-${item.id}`; 
+                    const scoreP1 = skorData[key]?.p1_tp || "-"; 
+                    const scoreP2 = skorData[key]?.p2_tp || "-"; 
+                    const latestScore = scoreP2 !== "-" ? scoreP2 : (scoreP1 !== "-" ? scoreP1 : "-");
+                    
+                    const tafsiran = latestScore !== "-" ? (item.tafsiran[latestScore] || "Tafsiran tiada.") : "Belum ditaksir/dinilai.";
+                    
+                    html += `<tr class="${iIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}">`;
+                    if(iIdx === 0) { html += `<td class="p-2 text-center font-extrabold border-r border-slate-300 text-slate-500" rowspan="${bidangObj.items.length}">${bIdx + 1}</td><td class="p-3 font-extrabold text-slate-900 uppercase border-r border-slate-300 bg-slate-50 print:bg-transparent" rowspan="${bidangObj.items.length}">${bidangObj.nama}</td>`; }
+                    html += `<td class="p-2 font-mono font-extrabold text-center border-r border-slate-300 text-blue-700 print:text-slate-900">${item.id}</td><td class="p-2 font-black text-center border-r border-slate-300 bg-blue-50/50 text-sm print:bg-slate-100">${scoreP1}</td><td class="p-2 font-black text-center border-r border-slate-300 bg-emerald-50/50 text-sm print:bg-slate-100">${scoreP2}</td><td class="p-2 text-slate-800"><p class="font-extrabold text-[11px] mb-0.5 uppercase tracking-wide">${item.tajuk}</p><p class="text-slate-600 text-[11px] font-medium leading-relaxed">${tafsiran}</p></td></tr>`;
+                });
+            });
+
+            html += `</tbody></table></div>
+                <div id="rep-comment-box" class="mt-6 p-5 border border-emerald-300 rounded-xl bg-emerald-50 print:border-emerald-300 print:bg-emerald-50 relative">
+                    <h4 class="text-emerald-800 font-extrabold text-xs mb-2 uppercase tracking-widest flex items-center gap-2 border-b border-emerald-200 pb-2"><i data-lucide="bot" class="w-4 h-4"></i> Ulasan & Saranan Guru (Janaan Pintar SP):</h4>
+                    <p id="rep-comment" class="text-xs text-slate-800 font-semibold leading-loose text-justify">${generateSmartComment(m.id)}</p>
+                </div>
+                <div class="mt-4 border border-slate-300 p-5 rounded-xl bg-slate-50 space-y-2 ${!ulasanGuru[m.id] ? 'hidden' : ''}">
+                  <h5 class="text-xs font-extrabold text-slate-900 uppercase tracking-widest border-b border-slate-200 pb-2 flex items-center gap-2"><i data-lucide="pen-tool" class="w-4 h-4 text-slate-500"></i> Nasihat Tambahan Guru Kelas:</h5>
+                  <p id="print-ulasan-text" class="text-xs leading-loose text-slate-800 font-semibold">${ulasanGuru[m.id] || ""}</p>
+                </div>
+                <div class="mt-12 grid grid-cols-2 gap-4 text-xs font-extrabold pt-6 text-center">
+                  <div class="space-y-12"><p class="text-slate-500">Disediakan oleh:</p><div class="border-t border-slate-500 w-48 mx-auto pt-2"><p class="uppercase text-slate-900">${metaInfo.namaGuru}</p><p class="font-bold text-slate-500">Guru Prasekolah</p></div></div>
+                  <div class="space-y-12"><p class="text-slate-500">Disahkan oleh:</p><div class="border-t border-slate-500 w-48 mx-auto pt-2"><p class="uppercase text-slate-900">Guru Besar / Penyelaras</p><p class="font-bold text-slate-500">Sesi ${metaInfo.tahun}</p></div></div>
+                </div>
+            `;
+            printSheet.innerHTML = html; lucide.createIcons();
+        }
+
+        // ================== DATA EXPORT / IMPORT ==================
+        function loadSettings() { document.getElementById('setting-sekolah').value = metaInfo.namaSekolah; document.getElementById('setting-guru').value = metaInfo.namaGuru; document.getElementById('setting-tahun').value = metaInfo.tahun; document.getElementById('setting-tarikh').value = metaInfo.tarikhLaporan; }
+        function updateMeta(field, val) { metaInfo[field] = val; saveData(); if(field === 'namaSekolah') document.getElementById('header-school-name').innerText = val; }
+        
+        function exportToExcel() {
+            if (muridList.length === 0) return showModal("Ralat", "Tiada data murid untuk dieksport.", "error");
+            let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Rekod Transit KSPK 2026</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>table { border-collapse: collapse; } th { background-color: #1e3a8a; color: #ffffff; font-weight: bold; border: 1px solid #cbd5e1; padding: 6px; text-align: center; } td { border: 1px solid #cbd5e1; padding: 6px; } .domain-header { background-color: #0f766e; color: #ffffff; font-weight: bold; font-size: 13px; text-align: center; } .sub-header { background-color: #f8fafc; font-weight: bold; font-size: 11px; text-align: center; } .bold-total { font-weight: bold; background-color: #f1f5f9; } .mykid-cell { mso-number-format:"\\@"; }</style></head><body><h2>REKOD TRANSIT PENTAKSIRAN PRASEKOLAH (Kurikulum Prasekolah 2026)</h2><p><b>Sekolah:</b> ${metaInfo.namaSekolah} | <b>Guru Kelas:</b> ${metaInfo.namaGuru} | <b>Sesi:</b> ${metaInfo.tahun}</p><table><thead><tr><th rowspan="2" style="background-color: #334155;">Bil</th><th rowspan="2" style="background-color: #334155; width: 300px;">Nama Murid</th><th rowspan="2" style="background-color: #334155; width: 150px;">No. MyKid</th>`;
+            
+            Object.keys(RUJUKAN_SP).forEach(bidangKey => { html += `<th colspan="${(RUJUKAN_SP[bidangKey].items.length * 4) + 3}" class="domain-header">TUNJANG ${RUJUKAN_SP[bidangKey].nama}</th>`; });
+            html += `</tr><tr>`;
+            Object.keys(RUJUKAN_SP).forEach(bidangKey => { 
+                RUJUKAN_SP[bidangKey].items.forEach(item => { html += `<th class="sub-header">${item.id} (P1)</th><th class="sub-header">Tarikh (P1)</th><th class="sub-header">${item.id} (P2)</th><th class="sub-header">Tarikh (P2)</th>`; }); 
+                html += `<th class="sub-header" style="background-color: #f1f5f9;">Purata P1</th><th class="sub-header" style="background-color: #f1f5f9;">Purata P2</th><th class="sub-header" style="background-color: #f1f5f9; width: 200px;">Rumusan Semasa</th>`; 
+            });
+            html += `</tr></thead><tbody>`;
+            
+            muridList.forEach((m, idx) => {
+                html += `<tr><td style="text-align: center;">${idx + 1}</td><td style="font-weight: bold;">${m.nama}</td><td class="mykid-cell">${m.mykid}</td>`;
+                Object.keys(RUJUKAN_SP).forEach(bidangKey => {
+                    RUJUKAN_SP[bidangKey].items.forEach(item => { 
+                        html += `<td style="text-align: center;">${skorData[`${m.id}-${bidangKey}-${item.id}`]?.p1_tp || "-"}</td><td style="text-align: center; font-size: 10px;">${skorData[`${m.id}-${bidangKey}-${item.id}`]?.p1_tarikh || "-"}</td>`; 
+                        html += `<td style="text-align: center;">${skorData[`${m.id}-${bidangKey}-${item.id}`]?.p2_tp || "-"}</td><td style="text-align: center; font-size: 10px;">${skorData[`${m.id}-${bidangKey}-${item.id}`]?.p2_tarikh || "-"}</td>`; 
+                    });
+                    const p1_avg = getPurata(m.id, bidangKey, 'p1');
+                    const p2_avg = getPurata(m.id, bidangKey, 'p2');
+                    const latest_avg = p2_avg !== "-" ? p2_avg : p1_avg;
+                    html += `<td class="bold-total" style="text-align: center;">${p1_avg}</td><td class="bold-total" style="text-align: center;">${p2_avg}</td><td class="bold-total">${getRumusan(latest_avg)}</td>`;
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody></table></body></html>`;
+            const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Rekod_Transit_P1_P2_${metaInfo.tahun}.xls`; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            showToast("Fail Excel Berjaya Dimuat Turun!");
+        }
+
+        function exportData() { const blob = new Blob([JSON.stringify({ muridList, skorData, ulasanGuru, metaInfo }, null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Backup_eSPeK26_${metaInfo.tahun}.json`; link.click(); showToast("Salinan JSON disimpan!"); }
+        
+        function importData(e) { 
+            const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); 
+            reader.onload = function(evt) { 
+                try { 
+                    const parsed = JSON.parse(evt.target.result); 
+                    if (parsed.muridList && parsed.skorData) { 
+                        muridList = parsed.muridList; skorData = parsed.skorData; ulasanGuru = parsed.ulasanGuru || {}; metaInfo = parsed.metaInfo || metaInfo; 
+                        saveData(); migrateData(); // Semak kalau data lama yang diimport
+                        showModal('Berjaya', 'Data berjaya diimport!', 'info', () => { window.location.reload(); }); 
+                    } else { showModal('Ralat', 'Format fail JSON tidak sah.', 'error'); } 
+                } catch (err) { showModal('Ralat', 'Gagal membaca fail. Pastikan fail JSON adalah betul.', 'error'); } 
+            }; 
+            reader.readAsText(file); 
+        }
+        
+        function resetSystem() { showModal("AMARAN KEKAL", "Adakah anda pasti mahu memadam semua rekod murid secara kekal?", "confirm", () => { localStorage.clear(); window.location.reload(); }); }
+
+        // ================== INIT ==================
+        window.onload = function() {
+            migrateData(); // Lakukan penghijrahan data lama jika ada
+            document.getElementById('header-school-name').innerText = metaInfo.namaSekolah; document.getElementById('count-murid').innerText = muridList.length;
+            loadSettings(); renderTable(); renderTransitSelectors(); renderTransitSheet(); populateReportSelect(); renderReport(); renderDashboard();
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
